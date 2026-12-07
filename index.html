@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>South Asia Expedition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful 8-bit adventure for a 10th grade world cultures class
+   IDEA: a handheld game cartridge, "South Asia Expedition"
+   PICTURE: the scrolling pixel map itself, with an explorer sprite crossing real landforms
+   COLOUR and TYPE: night-navy console, parchment and gold; Press Start 2P labels, VT323 reading text
+   LAYOUT: console screen left, field kit (map, passport, journal) right; stacks below 900px */
+:root{color-scheme:dark;--bg:#11132a;--panel:#1c1f44;--ink:#f6f1e3;--dim:#bdb8dc;--gold:#ffd23f;--red:#e4572e;--grn:#4cc26a;--blu:#3fa2f0;--parch:#f4e3b2;--line:#3a3e7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.2 'VT323',monospace;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--panel);border:3px solid #000;box-shadow:inset -3px -3px 0 #0d0f26,inset 3px 3px 0 #444aa0;padding:10px 14px;font:10px/1.4 'Press Start 2P',monospace;min-height:44px}
+.btn.go{background:#2f8f4a;box-shadow:inset -3px -3px 0 #1d5e30,inset 3px 3px 0 #5fd07f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:14px max(3vw,14px);background:#0b0c1e;border-bottom:4px solid #000}
+header h1{margin:0;font:clamp(14px,2.4vw,22px)/1.3 'Press Start 2P',monospace;color:var(--gold);text-shadow:3px 3px 0 #000}
+header p{margin:0;color:var(--dim);font-size:20px;flex:1 1 220px}
+</style>
+<header><h1>South Asia Expedition</h1><p>Chapter 7 · Section 1: The Shape of the Land</p><button class="btn" id="snd" type="button">Sound: on</button></header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;padding:20px max(3vw,14px) 40px;max-width:1400px;margin:0 auto;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.console{background:#2b2f66;border:4px solid #000;border-radius:14px;padding:14px;box-shadow:inset -6px -6px 0 #1d2049,inset 6px 6px 0 #4248a0,6px 6px 0 #000}
+.screen{position:relative;border:4px solid #000;border-radius:6px;overflow:hidden;background:#000;aspect-ratio:24/15}
+#game{display:block;width:100%;height:100%;image-rendering:pixelated}
+#banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:94%;background:rgba(10,10,30,.9);border:3px solid var(--parch);padding:8px 12px;font:clamp(7px,1.3vw,11px)/1.5 'Press Start 2P',monospace;color:var(--parch);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#banner.on{opacity:1}
+#hud{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font:clamp(8px,1.1vw,10px)/1.7 'Press Start 2P',monospace;color:var(--dim)}
+#hud b{color:var(--gold);font-weight:normal}
+.pad{display:grid;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,60px);gap:4px;justify-content:center;margin-top:12px}
+.pad button{background:#15173a;border:3px solid #000;border-radius:8px;box-shadow:inset -3px -3px 0 #0b0c22,inset 3px 3px 0 #3a3e7a;font:16px 'Press Start 2P',monospace;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .r{grid-column:3;grid-row:2}.pad .d{grid-column:2;grid-row:3}
+.keys{text-align:center;color:var(--dim);font-size:20px;margin:10px 0 0}
+@media(pointer:fine) and (min-width:901px){.pad{display:none}}
+</style>
+<main class="wrap">
+<section class="console" aria-label="Game screen">
+  <div class="screen"><canvas id="game" width="384" height="240" aria-label="Pixel map of South Asia with your explorer"></canvas><div id="banner"></div></div>
+  <div id="hud"></div>
+  <div class="pad" aria-label="Movement buttons"><button class="u" data-d="0,-1" type="button" aria-label="Up">▲</button><button class="l" data-d="-1,0" type="button" aria-label="Left">◀</button><button class="r" data-d="1,0" type="button" aria-label="Right">▶</button><button class="d" data-d="0,1" type="button" aria-label="Down">▼</button></div>
+  <p class="keys">Move with the arrow keys or W A S D. Walk onto a scroll or star to investigate. Follow the gold arrow to the nearest clue.</p>
+</section>
+
+<style>
+.panel{display:grid;gap:16px}
+.kit{background:var(--panel);border:4px solid #000;box-shadow:5px 5px 0 #000;padding:14px}
+.kit h2{margin:0 0 10px;font:11px/1.5 'Press Start 2P',monospace;color:var(--gold)}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;font-size:20px;margin:4px 0}
+.bar i{display:block;height:14px;background:#0d0e24;border:2px solid #000}
+.bar i span{display:block;height:100%;background:var(--grn);width:0;transition:width .4s}
+.bar em{font-style:normal;text-align:right;color:var(--gold)}
+#mini{display:block;width:100%;max-width:300px;margin:12px auto 4px;image-rendering:pixelated;border:3px solid #000;background:#0e0d16}
+.cap{margin:4px 0 0;color:var(--dim);font-size:19px;text-align:center}
+#final{margin-top:10px;width:100%}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{flex:1 1 auto;background:#15173a;border:3px solid #000;padding:10px 8px;font:9px/1.4 'Press Start 2P',monospace;min-height:44px;color:var(--dim)}
+.tabs button[aria-selected=true]{background:var(--parch);color:#1a1530}
+.tabbody{max-height:560px;overflow:auto}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stamp{border:3px dashed #555a9c;padding:8px;font-size:19px;line-height:1.15;color:var(--dim)}
+.stamp.got{border:3px solid var(--red);background:#2a1f3e;color:var(--ink)}
+.stamp b{display:block;font:9px/1.5 'Press Start 2P',monospace;color:var(--gold);margin-bottom:4px}
+.stamp.got b{color:#ff8a65}
+.jcat{font:9px/1.5 'Press Start 2P',monospace;color:var(--blu);margin:14px 0 6px}
+.jcat:first-child{margin-top:0}
+.jrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:2px solid #262a5a;font-size:19px;line-height:1.15}
+.jrow .ck{width:18px;height:18px;border:2px solid #000;background:#0d0e24;margin-top:2px}
+.jrow.got .ck{background:var(--grn)}
+.jrow b{color:var(--parch);font-weight:normal}
+.jrow:not(.got){color:#6f6c94}
+.help p,.help li{font-size:20px;line-height:1.2}
+.help ul{padding-left:1.1em;margin:6px 0}
+</style>
+<aside class="panel">
+  <div class="kit">
+    <h2>Expedition progress</h2>
+    <div class="bar"><span>Countries</span><i><span id="bc"></span></i><em id="nc">0/8</em></div>
+    <div class="bar"><span>Landmarks</span><i><span id="bl"></span></i><em id="nl">0/30</em></div>
+    <canvas id="mini" width="190" height="200" aria-label="Explored map"></canvas>
+    <p class="cap">Your map fills in as you explore. Gold = discovered, white = clue spotted, red = you.</p>
+    <button class="btn go" id="final" type="button" hidden>Take the final review</button>
+  </div>
+  <div class="kit">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="pass" type="button">Passport</button>
+      <button role="tab" aria-selected="false" data-t="jour" type="button">Field journal</button>
+      <button role="tab" aria-selected="false" data-t="help" type="button">How to play</button>
+    </div>
+    <div class="tabbody" id="tb-pass" style="margin-top:12px"></div>
+    <div class="tabbody" id="tb-jour" style="margin-top:12px" hidden></div>
+    <div class="tabbody help" id="tb-help" style="margin-top:12px" hidden>
+      <p>You are a mapmaker crossing South Asia. Enter all <b>8 countries</b> to earn passport stamps, and investigate all <b>30 landmarks</b> to fill your field journal.</p>
+      <ul>
+        <li><b>Scrolls</b> mark landforms, rivers, seas and crops. <b>Stars</b> mark capitals and big cities.</li>
+        <li>Answer each field check correctly to log the landmark. Wrong answers can be retried.</li>
+        <li>Mountains slow you down, and you'll need a boat to reach Sri Lanka and the Maldives. Just walk into the water.</li>
+        <li>Red dashed lines mark the edge of South Asia. Black dashed lines are borders between South Asian countries. Borders follow Natural Earth map data; in Kashmir they show the areas each country controls, not official claims.</li>
+        <li>Your journal follows the worksheet chart, so use it to fill in your map and chart.</li>
+      </ul>
+      <p>Progress saves in this browser on this device.</p>
+      <button class="btn" id="reset" type="button">Start over</button>
+    </div>
+  </div>
+</aside>
+</main>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(5,6,18,.78);display:grid;place-items:center;padding:16px;z-index:10}
+#ov[hidden]{display:none}
+#box{width:min(620px,100%);max-height:92vh;overflow:auto;background:#1a1636;border:4px solid #000;box-shadow:inset 0 0 0 4px var(--parch),8px 8px 0 #000;padding:22px 24px}
+#box h2{margin:6px 0 12px;font:clamp(13px,2.2vw,18px)/1.4 'Press Start 2P',monospace;color:var(--gold)}
+#box p{margin:0 0 12px;font-size:22px;line-height:1.2}
+.tag{font:9px/1.5 'Press Start 2P',monospace;color:var(--blu)}
+.qq{color:var(--parch)}
+.opts{display:grid;gap:8px;margin-bottom:10px}
+.opt{text-align:left;background:#252a5e;border:3px solid #000;padding:10px 12px;font-size:21px;line-height:1.15;min-height:44px}
+.opt:hover:not(:disabled){background:#323a80}
+.opt.no{background:#5a2030;color:#e9a9b3;text-decoration:line-through}
+.opt.yes{background:#2f8f4a}
+.fb{min-height:1.2em;color:var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}
+.ghost{background:none;border:0;color:var(--dim);font-size:20px;text-decoration:underline;min-height:44px}
+.inp{width:100%;font:22px 'VT323',monospace;padding:10px;background:#0d0e24;color:var(--ink);border:3px solid var(--parch);margin:4px 0 14px}
+.bigstamp{display:inline-block;border:4px solid var(--red);color:#ff8a65;padding:8px 14px;font:12px/1.5 'Press Start 2P',monospace;transform:rotate(-6deg);margin:6px 0 14px;animation:thunk .35s ease-out}
+@keyframes thunk{from{transform:rotate(-6deg) scale(2);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+.cert{text-align:center;border:4px double var(--gold);padding:18px}
+.cert .who{font:clamp(14px,2.6vw,20px)/1.5 'Press Start 2P',monospace;color:var(--parch);margin:10px 0}
+</style>
+<div id="ov" hidden><div id="box" role="dialog" aria-modal="true" aria-live="polite"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+/* ---------- map grid: 0.4° tiles, lon 60–98E, lat 39N to 1S ---------- */
+const S=0.4,LON0=60,LAT1=39,COLS=95,ROWS=100,T=16,N=COLS*ROWS,VW=24,VH=15;
+const lonOf=c=>LON0+(c+.5)*S, latOf=r=>LAT1-(r+.5)*S;
+const colOf=l=>Math.floor((l-LON0)/S), rowOf=l=>Math.floor((LAT1-l)/S);
+/* country of each tile, sampled from Natural Earth 1:10m borders (de facto control) */
+const GRID="XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAXXAAXAAAAAXXXAAAAXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAXAPPPPPPPPXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAPPPPPPPPPPPXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAAAAAPPPPPPIIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPIIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPIIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPPIIIIIIIIXIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAAAAAPPPPPPPPPPPPPPPPIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXAAAAAAAAAAAAAAPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIINNNNXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXPAAAAAAAAAPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIINNNNNNNXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIINNNNNNNNNXXXXXXXXXXXXXXXXXXXXXXXXXXIXXIIXXXXXXXXPPPPPPPPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIINNNNNNNNNNNXXXXXXXXXXXXXXXXXXXXXXXXIIIIIIXXXXXXXXXXPPPPPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIINNNNNNNNNNNXXXXXXXXXXXXXXXXXXXXIIIIIIIIIXXXXXXXXXXPPPPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIINNNNNNNNNNNNNXXXXIXXBBBXBXXXIIIIIIIIIIIXXXXXXXXXPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIINNNNNNNNNNNNNIIXBBBBBBIIIIIIIIIIIIIXXXXXXXXXXXPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIINNNNNNNNIIBBBBBBBBIIIIIIIIIIXXIXXXXXXXXXXPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIINNNNNNNIIIIBIBBIIIIIIIIIIIXXXXXXXXXXXXPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDIIIIIIIIIIIIIIIIXXXXXXXXXXXPPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDIIIIIIIIIIIIIIXXXXXXXXXXXPPPPPPPPPPPPPPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDIIIIIIIIIIIIXXXXXXXX..XXPPPPP........PPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDIIIIIIIIIIIXXXXXXXXX.................PPPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDDDDDDDDIIIIIXXXXXXXXX..................PPPPPPPPPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDDDDDDIIIIIIXXXXXXXXX...................PPPIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDDDIIIIIXIXXXXXXXXXX....................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDDDDIIDIIIXXXXXXXXXXX......................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDDDDDDIIXXXXXXXXXXXX.......................II.IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDD.DDDDIIXXXXXXXXXXXX......................I.IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDDDD..DDIIXXXXXXXXXXXX.......................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIDDD....DIXXXXXXXXXXXXX........................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........DXXXXXXXXXXXXXX.........................IIIII..IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.............XXXXXXXXXXXXXXX..........................II....IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.............XXXXXXXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............XXXXXXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII................XXXXXXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.....................XXXXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIII......................XXXXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIIIII.......................XXXXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................XXXXXXXXX................................IIIIIIIIIIIIIIIIIIIIIIIIIII...........................XXXXXXXXX.................................IIIIIIIIIIIIIIIIIIIIIIIII............................XXXXXXXXX.................................IIIIIIIIIIIIIIIIIIIIIII..............................XXXXXXXXX.................................IIIIIIIIIIIIIIIIIIIIIII..............................XXXXXX.XX.................................IIIIIIIIIIIIIIIIIIIIII..............................XXXXXX..XX..................................IIIIIIIIIIIIIIIIIII.................................XXX.....X..................................IIIIIIIIIIIIIIIII...........................................X...................................IIIIIIIIIIIIIII............................................X...................................IIIIIIIIIIIIIII............................................X....................................IIIIIIIIIIIIIII................................................................................IIIIIIIIIIIIIII................................................................................IIIIIIIIIIIIIII.................................................................................IIIIIIIIIIIIII...............................I.................................................IIIIIIIIIIIIII...............................I.................................................IIIIIIIIIIIII...................................................................................IIIIIIIIIIII...............................II...................................................IIIIIIIIIII....................................................................................IIIIIIIIIII.....................................................................................IIIIIIIIII.....................................................................................IIIIIIIIII......................................................................................IIIIIII........................................................................................IIIIIII..L.....................................................................................IIIIII.I.LL.....................................................................................IIII....LLL....................................................................................III....LLLLL..........................................................................................LLLLL..........................................................................................LLLLLL.........................................................................................LLLLLL.............................I............................................................LLLLL..........................................................................................LLLL............................................................................................L...................................................................................................................................X..............................................................................................XXXXXX..........................................................................................XXXXXX..........................................................................................XXXXX...........................................................................................XXXX............................................................................................XXX.............................................................................................XX.........................................................................................X....X..............................................................................................X...........................................................................................................................................................................................................................................................................................X...............................................................................................X............................................................................................................................................................................................................................................................................................................................................................................................";
+const GMAP={A:"AF",P:"PK",I:"IN",N:"NP",B:"BT",D:"BD",L:"LK",M:"MV",X:"X",".":""};
+const MVPTS=[73.0,7.0,72.9,6.5,73.2,6.0,73.4,5.5,73.5,4.17,73.4,3.5,73.0,2.9,73.5,2.2,73.3,1.8,73.2,0.6,73.1,-0.6];
+const RIV={"Indus River":[78.4,33.4,77.6,34.1,76.3,34.9,75.2,35.6,74.6,35.6,73.2,35.4,72.9,34.8,72.7,34.1,72.2,33.9,71.6,32.9,71.3,32.0,70.9,30.8,70.4,29.4,69.4,28.2,68.9,27.7,68.2,26.6,68.4,25.4,67.9,24.6,67.5,24.0],
+"Ganges River":[79.0,30.9,78.2,29.95,78.4,28.9,79.6,27.4,80.35,26.45,81.85,25.4,83.0,25.3,83.6,25.6,85.1,25.6,87.0,25.25,87.9,24.8,88.5,24.3,89.0,23.9,89.7,23.8,90.4,23.2,90.6,22.6,90.7,22.1],
+"Brahmaputra River":[95.3,28.3,95.3,27.8,94.6,27.3,93.8,26.8,92.7,26.6,91.7,26.2,90.6,26.2,89.9,26.0,89.7,25.3,89.7,24.5,89.7,23.8]};
+const HIMA=[74.6,35.2,76.0,33.6,78.0,31.6,80.0,30.3,82.0,29.4,84.0,28.6,86.9,27.95,89.0,27.8,91.0,27.7,93.0,28.0,95.0,28.6,96.5,28.5];
+const HK=[63.5,34.6,66.5,35.0,68.5,35.4,70.5,35.9,72.0,36.3,73.8,36.7];
+const KHY=[70.3,34.2,71.6,34.0];
+const WG=[73.9,21.0,73.6,18.5,74.1,16.0,74.5,14.5,75.6,12.5,76.0,11.0,77.0,9.5,77.3,8.5];
+const EG=[85.5,21.0,84.2,19.8,83.0,18.6,81.5,17.4,79.6,15.5,79.4,13.5,78.6,11.8];
+const VIN=[73.8,22.8,75.5,22.6,77.5,23.3,79.5,24.0,81.5,24.6];
+function pip(x,y,a){/* unused */let o=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){const xi=a[i],yi=a[i+1],xj=a[j],yj=a[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o}
+function seg(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));const ex=ax+t*dx-px,ey=ay+t*dy-py;return Math.sqrt(ex*ex+ey*ey)}
+function ld(x,y,a){let m=1e9;for(let i=0;i+3<a.length;i+=2)m=Math.min(m,seg(x,y,a[i],a[i+1],a[i+2],a[i+3]));return m}
+const cty=new Array(N).fill(''),terr=new Array(N),rname=new Array(N).fill('');
+for(let i=0;i<N;i++)cty[i]=GMAP[GRID[i]];
+for(let i=0;i<MVPTS.length;i+=2){const c=colOf(MVPTS[i]),r=rowOf(MVPTS[i+1]);if(!cty[r*COLS+c])cty[r*COLS+c]='MV'}
+function classify(i,c,r){const x=lonOf(c),y=latOf(r),k=cty[i];
+  if(k==='X')return'foreign';if(!k)return'sea';if(k==='MV')return'atoll';if(k==='LK')return'isle';
+  for(const n in RIV)if(ld(x,y,RIV[n])<0.3){rname[i]=n;return'river'}
+  if((k==='PK'||k==='AF')&&ld(x,y,KHY)<0.45)return'pass';
+  if(k==='IN'){if(ld(x,y,WG)<0.35){rname[i]='Western Ghats';return'ghat'}if(ld(x,y,EG)<0.35){rname[i]='Eastern Ghats';return'ghat'}if(ld(x,y,VIN)<0.35)return'vind'}
+  if(k==='BT'){rname[i]='Himalaya Mountains';return'mtn'}
+  if(k==='NP'||k==='IN'||k==='PK'){const h=ld(x,y,HIMA);if(h<1.0||y>34.6){rname[i]=h<1.0?'Himalaya Mountains':'Karakoram Mountains';return'mtn'}}
+  if((k==='AF'||k==='PK')&&ld(x,y,HK)<0.9)return'hk';
+  if(k==='AF'){rname[i]='Afghan highlands';return'arid'}
+  const dI=ld(x,y,RIV["Indus River"]);
+  if((k==='IN'||k==='PK')&&((x-71.2)/2.6)**2+((y-26.8)/2.1)**2<1&&dI>0.7)return'desert';
+  if(k==='PK'&&x<67.6&&y>25.6){rname[i]='Balochistan Plateau';return'arid'}
+  if(k==='BD')return'delta';
+  if(k==='NP'){rname[i]='Terai lowlands (Northern Plains)';return'plain'}
+  if(k==='IN'&&x>88.6){if(ld(x,y,RIV["Brahmaputra River"])<0.9){rname[i]='Brahmaputra Valley';return'plain'}return'hills'}
+  if((dI<1.4&&y<33.5)||ld(x,y,RIV["Ganges River"])<1.6||(y>28.4&&y<32.6&&x>71.5&&x<77.6)||(y>24.6&&y<30.4&&x>76.4&&x<88.6))return'plain';
+  if(k==='PK'){rname[i]='Dry highlands';return'arid'}
+  if(k==='IN'&&y<23.2&&y>10.6&&!(x<73.4&&y>20.2))return'plateau';
+  rname[i]=x<73.4&&y>20.2?'Gujarat lowlands':y>=24.6?'Aravalli Hills':'Central India uplands';return'low'}
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)terr[r*COLS+c]=classify(r*COLS+c,c,r);
+const isSea=i=>terr[i]==='sea';
+for(let r=1;r<ROWS-1;r++)for(let c=1;c<COLS-1;c++){const i=r*COLS+c;if(terr[i]!=='plateau'&&terr[i]!=='low')continue;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(isSea(i+dr*COLS+dc)){terr[i]='coast';rname[i]=''}}
+const TNAME={pass:'Khyber Pass',vind:'Vindhya Range',hk:'Hindu Kush Mountains',desert:'Thar Desert',delta:'Ganges–Brahmaputra Delta',plain:'Indo-Gangetic Plain',hills:'Northeast hills',plateau:'Deccan Plateau',coast:'Coastal plain',isle:'Island of Sri Lanka',atoll:'Coral atolls'};
+function seaName(x,y){if(y<5)return'Indian Ocean';if(x>72&&x<77.6&&y<12.5)return'Laccadive Sea';if(x<78)return'Arabian Sea';if(x>=79.8&&y>=8.5)return'Bay of Bengal';return'Indian Ocean'}
+const regionOf=(i,c,r)=>terr[i]==='sea'?seaName(lonOf(c),latOf(r)):rname[i]||TNAME[terr[i]]||'';
+
+/* ---------- content ---------- */
+const CN={AF:{n:"Afghanistan",cap:"Kabul",f:"Landlocked (no coastline at all) and mostly mountains and dry highlands. The Hindu Kush covers much of the country."},
+PK:{n:"Pakistan",cap:"Islamabad",f:"The Indus River runs the length of the country, and K2, the world’s second-tallest mountain, rises on its northern border."},
+IN:{n:"India",cap:"New Delhi",f:"The largest country in South Asia, and since 2023 the most populous country on Earth."},
+NP:{n:"Nepal",cap:"Kathmandu",f:"Home to 8 of the world’s 10 tallest mountains, including Mount Everest."},
+BT:{n:"Bhutan",cap:"Thimphu",f:"A Himalayan kingdom that measures its success by “Gross National Happiness,” not just money."},
+BD:{n:"Bangladesh",cap:"Dhaka",f:"Built on the world’s largest river delta, where the Ganges and Brahmaputra meet the Bay of Bengal."},
+LK:{n:"Sri Lanka",cap:"Sri Jayawardenepura Kotte (Colombo is the biggest city)",f:"A teardrop-shaped island off India’s southeast tip, famous for Ceylon tea."},
+MV:{n:"The Maldives",cap:"Malé",f:"Asia’s smallest country: about 1,200 coral islands, most barely above sea level."}};
+const CORD=['AF','PK','IN','NP','BT','BD','LK','MV'];
+const CAT={mtn:"Mountains & passes",riv:"Rivers & plains",dry:"Deserts & plateaus",sea:"Seas & ocean",city:"Capitals & cities",crop:"Climate & crops"};
+const M=[
+{id:"kabul",n:"Kabul, Afghanistan",cat:"city",ic:"c",x:69.2,y:34.5,info:"The capital of Afghanistan sits in a high valley ringed by mountains. Afghanistan has no coastline. Every border is on land.",q:"A country with no coastline is called…",a:["Landlocked","A peninsula","An archipelago"],note:"Capital of Afghanistan, a landlocked country"},
+{id:"hindukush",n:"Hindu Kush Mountains",cat:"mtn",ic:"s",x:68.0,y:35.4,info:"One of the two great ranges of the northern mountains. It stretches across Afghanistan into northern Pakistan, and its passes let people travel between Central Asia and South Asia.",q:"Why were the Hindu Kush important in South Asian history?",a:["Their passes let people travel in and out of South Asia","They are the source of the Ganges","They are the tallest mountains in the world"],note:"Northern range whose passes connect Central Asia and South Asia"},
+{id:"khyber",n:"Khyber Pass",cat:"mtn",ic:"s",x:71.1,y:34.1,info:"A gap through the mountains between Afghanistan and Pakistan. For thousands of years invaders and traders came through here to enter South Asia.",q:"Who used the Khyber Pass to reach South Asia?",a:["Invaders and traders","European sailors","Monsoon winds"],note:"Mountain pass used by invaders and traders"},
+{id:"islamabad",n:"Islamabad, Pakistan",cat:"city",ic:"c",x:73.05,y:33.7,info:"Pakistan’s capital was built in the 1960s as a planned city at the foot of the mountains. Karachi, on the Arabian Sea, is the biggest city.",q:"Islamabad is the capital of which country?",a:["Pakistan","Afghanistan","India"],note:"Planned capital of Pakistan"},
+{id:"kashmir",n:"Kashmir Valley",cat:"mtn",ic:"s",x:74.8,y:34.1,info:"A green valley high in the northern mountains. In valleys like this one, people farm and herd animals.",q:"How do people make a living in high mountain valleys like Kashmir?",a:["Farming and herding","Deep-sea fishing","Camel caravans across sand dunes"],note:"High mountain valley used for farming and herding"},
+{id:"indus",n:"Indus River",cat:"riv",ic:"s",x:68.2,y:27.3,info:"“Indus” means “river.” It flows through Pakistan to the Arabian Sea. South Asia’s earliest civilization, the Indus Valley civilization, grew up along its banks at cities like Mohenjo-daro, right here.",q:"Where does the Indus River empty?",a:["The Arabian Sea","The Bay of Bengal","The Ganges River"],note:"Pakistan’s river, home of the region’s earliest civilization"},
+{id:"alluvial",n:"Alluvial plain (Punjab)",cat:"riv",ic:"s",x:75.5,y:30.8,info:"An alluvial plain is land made of rich silt dropped by rivers. The Indo-Gangetic Plain stretches from Pakistan across India into Bangladesh. With silt, irrigation and a long growing season, it is one of the most densely populated places on Earth.",q:"What makes an alluvial plain so good for farming?",a:["Rich silt left behind by rivers","Volcanic ash","Constant snowfall"],note:"Area with rich earth material deposited by water, such as a river"},
+{id:"thar",n:"Thar Desert",cat:"dry",ic:"s",x:71.0,y:27.0,info:"A very dry region in the northwest of South Asia, at the western end of the northern plains. It straddles the India–Pakistan border. Nomadic herders graze sheep and goats here.",q:"How do many people make a living in the Thar Desert?",a:["Herding sheep and goats as nomads","Growing rice in flooded paddies","Fishing in the Bay of Bengal"],note:"Very dry region in the northwest; nomadic herders graze sheep & goats"},
+{id:"delhi",n:"New Delhi, India",cat:"city",ic:"c",x:77.2,y:28.6,info:"India’s capital stands on the northern plains near the Yamuna River, which flows into the Ganges. India is the largest country in South Asia.",q:"New Delhi is the capital of South Asia’s largest country. Which one?",a:["India","Pakistan","Bangladesh"],note:"Capital of India"},
+{id:"himalaya",n:"Himalaya Mountains",cat:"mtn",ic:"s",x:79.2,y:31.0,info:"“Himalaya” means “home of the snows.” This wall of peaks runs along South Asia’s northern border. It helped a unique culture develop here, and its melting snow feeds South Asia’s great rivers.",q:"How do the Himalayas help farmers on the plains below?",a:["Melting snow feeds the rivers","They block all rainfall","They create deserts of silt"],note:"Large range of mountains that includes Mt. Everest"},
+{id:"sugar",n:"Sugar cane fields",cat:"crop",ic:"s",x:80.9,y:26.8,info:"Sugar cane grows well in tropical areas with long dry seasons. Farmers crush the stalks and boil the juice to make molasses and sugar. India is one of the world’s top sugar producers.",q:"What do farmers make by boiling sugar cane juice?",a:["Molasses","Rice paddies","Silt"],note:"Grows in tropical areas with long dry seasons; juice boiled into molasses"},
+{id:"ganges",n:"Ganges River",cat:"riv",ic:"s",x:83.0,y:25.3,info:"The most important river in India. It starts in the Himalayas and flows across the densely populated northern plain. It is the most holy river to Hindus, and pilgrims bathe here at Varanasi. Pollution is a serious problem today.",q:"Why is the Ganges especially important to Hindus?",a:["It is considered the most holy river","It forms India’s border with China","It flows into the Arabian Sea"],note:"Most important river in India; flows through densely populated plain"},
+{id:"kathmandu",n:"Kathmandu, Nepal",cat:"city",ic:"c",x:85.3,y:27.7,info:"Nepal’s capital lies in a valley among the Himalayas. Nepal’s flag is the only national flag in the world that is not a rectangle.",q:"Kathmandu is the capital of which mountain country?",a:["Nepal","Bhutan","Afghanistan"],note:"Capital of Nepal, in a Himalayan valley"},
+{id:"everest",n:"Mount Everest",cat:"mtn",ic:"s",x:86.9,y:27.9,info:"The tallest mountain in the world at 29,032 feet (8,849 m). It sits on the border between Nepal and China.",q:"Mount Everest is part of which mountain range?",a:["The Himalayas","The Hindu Kush","The Western Ghats"],note:"The tallest mountain in the world"},
+{id:"thimphu",n:"Thimphu, Bhutan",cat:"city",ic:"c",x:89.6,y:27.5,info:"Bhutan’s capital sits high in the eastern Himalayas. Bhutan is landlocked between India and China and protects its forests so carefully that it absorbs more carbon than it gives off.",q:"What does Bhutan famously measure alongside wealth?",a:["Gross National Happiness","Miles of coastline","Number of deserts"],note:"Capital of Bhutan, a Himalayan kingdom"},
+{id:"brahma",n:"Brahmaputra River",cat:"riv",ic:"s",x:91.7,y:26.2,info:"It flows from Tibet through northeast India into Bangladesh, where it joins the Ganges and forms a delta on the Bay of Bengal. The soil is fertile, but the floods can be violent.",q:"Where does the Brahmaputra join the Ganges?",a:["In Bangladesh","In Afghanistan","In Sri Lanka"],note:"Joins the Ganges in Bangladesh; fertile soil but violent flooding"},
+{id:"dhaka",n:"Dhaka, Bangladesh",cat:"city",ic:"c",x:90.4,y:23.8,info:"Bangladesh’s capital sits on a giant delta, the low, flat land built up where rivers drop their silt at the sea. Bangladesh is one of the most densely populated countries on Earth.",q:"What is a delta?",a:["Low land formed where a river drops silt at its mouth","A high, flat plateau","A gap through mountains"],note:"Capital of Bangladesh, on the Ganges–Brahmaputra delta"},
+{id:"rice",n:"Rice paddies",cat:"crop",ic:"s",x:89.3,y:22.7,info:"Rice is a staple food across South Asia. It can grow in many environments and is often grown in small flooded fields called paddies, like these in the delta.",q:"What are the small flooded fields where rice grows called?",a:["Paddies","Plateaus","Passes"],note:"Crop that grows in many environments; may be grown in small fields called paddies"},
+{id:"vindhya",n:"Vindhya Mountains",cat:"mtn",ic:"s",x:78.0,y:23.5,info:"This range divides northern India from southern India. Because travel and communication across it were difficult, different regional cultures grew up on each side.",q:"What was one effect of the Vindhya Mountains?",a:["Separate regional cultures developed in the north and south","They made India an island","They stopped all monsoon rains"],note:"Separate northern & southern India; travel difficult, regional cultures"},
+{id:"deccan",n:"Deccan Plateau",cat:"dry",ic:"s",x:77.5,y:17.5,info:"A large, triangular area of high, flat land covering nearly half of South Asia. Mountains border it on three sides (the Eastern Ghats, Western Ghats and Vindhyas), and it is dotted with millions of tiny farms.",q:"Which mountains border the Deccan Plateau?",a:["The Eastern Ghats, Western Ghats and Vindhyas","The Himalayas and Hindu Kush","None, it is an open plain"],note:"Large, triangular high, flat land; nearly ½ of South Asia"},
+{id:"mumbai",n:"Mumbai, India",cat:"city",ic:"c",x:72.88,y:19.08,info:"India’s biggest city and banking center, built on islands along the west coast. It is also home to Bollywood, the world’s busiest film industry by number of movies.",q:"Mumbai sits on the coast of which sea?",a:["The Arabian Sea","The Bay of Bengal","The Laccadive Sea"],note:"India’s largest city, on the Arabian Sea"},
+{id:"wghats",n:"Western Ghats",cat:"mtn",ic:"s",x:74.2,y:15.0,info:"“Ghat” means a chain of hills, or a flight of steps leading down to a river. The Western Ghats rise steeply above the coast and kept early European explorers from moving inland.",q:"How did the Western Ghats affect European explorers?",a:["They kept them from exploring inland","They guided ships into harbors","They made the coast a desert"],note:"Chain of hills; Western Ghats prevented initial European exploration"},
+{id:"eghats",n:"Eastern Ghats",cat:"mtn",ic:"s",x:82.8,y:18.3,info:"A lower, broken chain of hills along India’s east coast. Together with the Western Ghats, they frame the Deccan Plateau.",q:"The Eastern Ghats run along the coast of which body of water?",a:["The Bay of Bengal","The Arabian Sea","The Caspian Sea"],note:"Lower hills on the east side of the Deccan"},
+{id:"monsoon",n:"Monsoon winds",cat:"crop",ic:"s",x:76.4,y:10.0,info:"Monsoons are seasonal shifts in wind direction. In summer, winds blow in from the ocean and drop heavy rain, arriving first on this southwest coast. In winter, dry winds blow from the land. Too little rain brings drought; too much brings floods.",q:"What are monsoons?",a:["Seasonal winds that bring alternating rain and drought","Mountain passes in the Hindu Kush","A crop grown in paddies"],note:"Seasonal shifts in wind direction that cause periods of rain or drought"},
+{id:"arabian",n:"Arabian Sea",cat:"sea",ic:"s",x:65.5,y:18.0,info:"The sea west of India and south of Pakistan. The Indus River empties here, and the summer monsoon picks up its moisture here.",q:"Which country does NOT have a coast on the Arabian Sea?",a:["Bangladesh","Pakistan","India"],note:"Sea west of India; the Indus empties here"},
+{id:"bengal",n:"Bay of Bengal",cat:"sea",ic:"s",x:88.5,y:16.5,info:"The largest bay in the world, east of India. The Ganges and Brahmaputra pour into it through their huge delta.",q:"Which two rivers form a giant delta on the Bay of Bengal?",a:["The Ganges and Brahmaputra","The Indus and Ganges","The Indus and Brahmaputra"],note:"Bay east of India where the Ganges–Brahmaputra delta meets the sea"},
+{id:"ocean",n:"Indian Ocean",cat:"sea",ic:"s",x:80.5,y:2.5,info:"South Asia’s triangular peninsula juts into the Indian Ocean. Mountains in the north and water on the other sides set the subcontinent apart from the rest of Asia, though it was never fully isolated.",q:"A peninsula is land surrounded by water on how many sides?",a:["Three","One","Four"],note:"Ocean south of the subcontinent"},
+{id:"colombo",n:"Colombo, Sri Lanka",cat:"city",ic:"c",x:79.85,y:6.93,info:"Sri Lanka’s biggest city and port. The official capital, Sri Jayawardenepura Kotte, is right next door. Tea from the island’s hills is sold around the world as Ceylon tea.",q:"What crop is Sri Lanka world-famous for?",a:["Tea","Wheat","Sugar beets"],note:"Largest city of Sri Lanka, an island nation"},
+{id:"male",n:"Malé, Maldives",cat:"city",ic:"c",x:73.5,y:4.17,info:"The Maldives is a chain of about 1,200 coral islands grouped into 26 atolls. It is Asia’s smallest country and the lowest-lying country on Earth, averaging about 5 feet above sea level.",q:"Why are rising sea levels a big worry for the Maldives?",a:["It is the lowest-lying country on Earth","It is landlocked","It is covered in glaciers"],note:"Capital of the Maldives, Asia’s smallest country"}];
+const FINAL=[
+{q:"Which country is the largest in South Asia?",a:["India","Pakistan","Afghanistan"]},
+{q:"Which country has the tallest mountains?",a:["Nepal","Sri Lanka","Bangladesh"]},
+{q:"Which country has the smallest land area?",a:["The Maldives","Bhutan","Sri Lanka"]},
+{q:"What are the three major physical regions of South Asia?",a:["Northern mountains, northern plains, Deccan Plateau","Thar Desert, Maldives, Eastern Ghats","Hindu Kush, Vindhyas, Bay of Bengal"]},
+{q:"Which river systems are most important to South Asia?",a:["Indus, Ganges, Brahmaputra","Nile, Tigris, Euphrates","Mekong, Yangtze, Amur"]},
+{q:"How did geography help South Asia develop separately from the rest of Asia?",a:["Mountains to the north and water on other sides set it apart, but passes still let traders in","Deserts surrounded it on every side","It is an island far from any continent"]}];
+
+/* ---------- placement ---------- */
+const used=new Set();
+for(const m of M){const want=m.cat==='sea'?(i=>isSea(i)):(i=>cty[i]&&cty[i]!=='X');let c0=colOf(m.x),r0=rowOf(m.y),done=false;
+  for(let rad=0;rad<8&&!done;rad++)for(let dr=-rad;dr<=rad&&!done;dr++)for(let dc=-rad;dc<=rad&&!done;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;const c=c0+dc,r=r0+dr,i=r*COLS+c;if(c<0||r<0||c>=COLS||r>=ROWS||used.has(i)||!want(i))continue;m.c=c;m.r=r;used.add(i);done=true}}
+const markerAt={};M.forEach(m=>markerAt[m.r*COLS+m.c]=m);
+
+/* ---------- world painting ---------- */
+const world=document.createElement('canvas');world.width=COLS*T;world.height=ROWS*T;const g=world.getContext('2d');
+const BASE={sea:'#2456c9',river:'#3d9ff0',plain:'#5cb84a',low:'#8fbf56',coast:'#a7cf6c',plateau:'#c99d58',ghat:'#a07a48',vind:'#93693c',mtn:'#6d7380',hk:'#8f7458',pass:'#c4a774',desert:'#f0cf72',arid:'#c8b07e',delta:'#46b36b',hills:'#63a34c',isle:'#59b84c',atoll:'#2f6fe0',foreign:'#2c2a38'};
+const hsh=(c,r,k)=>(((c*73856093)^(r*19349663)^(k*83492791))>>>0)%997;
+const d=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+function peak(x,y,lt,sh,snow,sn,hgt,o){const ax=x+8+o;for(let j=0;j<hgt;j++){const hw=Math.ceil(j*0.75),yy=y+T-hgt+j-1;d(ax-hw,yy,hw,1,j<sn?snow:sh);d(ax,yy,hw+1,1,j<sn?snow:lt)}}
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c,t=terr[i],x=c*T,y=r*T,R=k=>hsh(c,r,k);d(x,y,T,T,BASE[t]);
+  switch(t){
+  case'sea':case'atoll':if(R(1)%4===0){const a=x+R(2)%9,b=y+3+R(3)%10;d(a,b,3,1,'#5b8cf0');d(a+3,b-1,3,1,'#5b8cf0')}if(R(4)%7===0)d(x+R(5)%14,y+R(6)%14,1,1,'#9ab9ff');
+    if(t==='atoll'){d(x+4,y+6,8,6,'#f3e1a0');d(x+7,y+3,2,5,'#8b5a2b');d(x+4,y+2,8,2,'#2f9e44');d(x+5,y+1,6,1,'#2f9e44')}break;
+  case'river':for(let k=0;k<3;k++)d(x+R(k)%13,y+R(k+5)%14,3,1,'#8fd3ff');break;
+  case'plain':case'low':case'coast':case'isle':case'hills':case'delta':for(let k=0;k<3;k++){const a=x+R(k)%14,b=y+R(k+7)%13;d(a,b,1,2,'#2f7f2b');d(a+1,b+1,1,1,'#2f7f2b')}
+    if(t==='hills'&&R(9)%2===0)peak(x,y,'#7fbf5f','#4f8a3a','#7fbf5f',0,6,R(10)%5-2);
+    if(t==='delta'){for(let k=0;k<2;k++)d(x+R(k+11)%12,y+R(k+13)%14,4,1,'#6ec6ff')}break;
+  case'plateau':for(let k=0;k<4;k++)d(x+R(k)%15,y+R(k+5)%15,1,1,'#a97f42');if(R(8)%3===0){const a=x+2+R(9)%9,b=y+2+R(10)%9;d(a,b,5,4,'#6f9e3c');d(a,b,5,1,'#557c2c')}break;
+  case'desert':for(let k=0;k<2;k++){const a=x+R(k)%9,b=y+4+R(k+4)%10;d(a,b,4,1,'#d6ad4b');d(a+4,b-1,3,1,'#d6ad4b');d(a+1,b-1,2,1,'#fff0b0')}break;
+  case'arid':for(let k=0;k<2;k++){const a=x+R(k)%13,b=y+R(k+3)%13;d(a,b,2,2,'#9f8a5e');d(a,b,1,1,'#e2d2a8')}break;
+  case'foreign':for(let k=0;k<T;k+=4)d(x+k,y+((k+c*3+r*5)%T),2,2,'#3a3749');break;
+  case'mtn':peak(x,y,'#a9adbd','#727789','#ffffff',4,12,R(11)%5-2);break;
+  case'hk':peak(x,y,'#b8976f','#86694d','#f4eee0',2,11,R(11)%5-2);break;
+  case'ghat':case'vind':d(x,y,T,T,'#b98d55');peak(x,y,t==='vind'?'#8c6a3e':'#9a7445','#6b4c26','#c9a46c',1,8,R(11)%5-2);break;
+  case'pass':d(x,y+7,T,3,'#e8d3a2');for(let k=0;k<T;k+=4)d(x+k,y+8,2,1,'#9c7a45');break}}
+// borders and coastlines
+const water=i=>terr[i]==='sea'||terr[i]==='atoll';
+function edge(i,j,vert,x,y){const wa=water(i),wb=water(j);
+  if(wa!==wb){g.fillStyle='#e8f3ff';vert?g.fillRect(x-1,y,2,T):g.fillRect(x,y-1,T,2);return}
+  if(wa||cty[i]===cty[j])return;const f=cty[i]==='X'||cty[j]==='X';g.fillStyle=f?'#ff4d4d':'#160f0a';
+  for(let k=0;k<T;k+=5)vert?g.fillRect(x-1,y+k,3,3):g.fillRect(x+k,y-1,3,3)}
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;if(c<COLS-1)edge(i,i+1,true,(c+1)*T,r*T);if(r<ROWS-1)edge(i,i+COLS,false,c*T,(r+1)*T)}
+
+/* ---------- sprites ---------- */
+const PAL={K:'#120d1a',H:'#8b5a2b',h:'#b37a3e',S:'#f1c27d',B:'#3b6fd6',G:'#c0392b',P:'#5d4037',W:'#ffffff',Y:'#ffd23f',L:'#f4e3b2',R:'#e4572e',O:'#8b5a2b'};
+const SP={
+p1:["................",".....KKKKKK.....","....KHHHHHHK....","...KhHHHHHHhK...","..KKKKKKKKKKKK..","....KSSSSSSK....","....KSKSSKSK....","....KSSSSSSK....",".....KSSSSK.....","...KKBBBBBBKK...","..KGKBBBBBBKSK..","..KGKBBBBBBKSK..","...KKBBBBBBKK...","....KPPKKPPK....","....KPPK.KPPK...","....KKK...KKK..."],
+p2:["................",".....KKKKKK.....","....KHHHHHHK....","...KhHHHHHHhK...","..KKKKKKKKKKKK..","....KSSSSSSK....","....KSKSSKSK....","....KSSSSSSK....",".....KSSSSK.....","...KKBBBBBBKK...","..KGKBBBBBBKSK..","..KGKBBBBBBKSK..","...KKBBBBBBKK...","....KPPKKPPK....","...KPPK..KPPK...","...KKK....KKK..."],
+boat:["................","......KK........","......KWK.......","......KWWK......","......KWWWK.....",".....KKSSKWK....",".....KHHHHKWK...","......KSSK.KK...","......KBBK......","..KKKKKKKKKKKK..","..KOOOOOOOOOOK..","...KOOOOOOOOK...","....KKKKKKKK....","................","................","................"],
+scroll:["................","...KKKKKKKKKK...","..KLLLLLLLLLLK..","..KLLLKKKKLLLK..","..KLLKLLLLKLLK..","..KLLLLLLLKLLK..","..KLLLLLLKLLLK..","..KLLLLLKLLLLK..","..KLLLLLKLLLLK..","..KLLLLLLLLLLK..","..KLLLLLKLLLLK..","..KLLLLLLLLLLK..","...KKKKKKKKKK...","................","................","................"],
+star:["................",".......KK.......","......KYYK......","......KYYK......","..KKKKKYYKKKKK..","..KYYYYYYYYYYK..","...KYYYYYYYYK...","....KYYYYYYK....","....KYYYYYYK....","...KYYYKKYYYK...","...KYYK..KYYK...","...KKK....KKK...","................","................","................","................"],
+flag:["................","................","....KK..........","....KRRRRR......","....KRRRRRRR....","....KRRRRR......","....K...........","....K...........","....K...........","...KKK..........","................","................","................","................","................","................"]};
+function spr(ctx,rows,x,y,flip){for(let j=0;j<16;j++){const row=rows[j];for(let k=0;k<16;k++){const ch=row[flip?15-k:k];if(ch!=='.'){ctx.fillStyle=PAL[ch];ctx.fillRect(x+k,y+j,1,1)}}}}
+
+/* ---------- state ---------- */
+const KEY='sa-expedition-v1';
+let st={name:'',c:colOf(69.2),r:rowOf(33.6),col:{},first:{},vis:{},exp:'',fin:null};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.col)st=Object.assign(st,s)}catch(e){}
+const exp=new Uint8Array(N);for(let i=0;i<st.exp.length&&i<N;i++)exp[i]=st.exp.charCodeAt(i)-48;
+let saveT=0;function save(now){st.exp=Array.from(exp).join('');try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+const pl={c:st.c,r:st.r,x:st.c,y:st.r,fx:0,fy:0,t0:0,dur:0,mv:false,face:1};
+
+/* ---------- audio ---------- */
+let ac=null,sound=true;
+function tone(f,t0,dur,type,vol){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type=type||'square';o.frequency.value=f;v.gain.value=vol||.05;o.connect(v);v.connect(ac.destination);const s=ac.currentTime+t0;v.gain.setValueAtTime(vol||.05,s);v.gain.exponentialRampToValueAtTime(.0001,s+dur);o.start(s);o.stop(s+dur+.02)}catch(e){}}
+const sfx={good:()=>[523,659,784,1047].forEach((f,k)=>tone(f,k*.08,.12)),bad:()=>{tone(180,0,.18,'sawtooth',.04);tone(140,.12,.22,'sawtooth',.04)},stamp:()=>{tone(220,0,.08,'square',.07);tone(330,.08,.15)},bump:()=>tone(110,0,.08,'triangle',.06),open:()=>tone(880,0,.06,'square',.03)};
+$('#snd').onclick=()=>{sound=!sound;$('#snd').textContent='Sound: '+(sound?'on':'off')};
+
+/* ---------- modal queue ---------- */
+const ov=$('#ov'),box=$('#box');let q=[],modal=false;
+function push(fn){q.push(fn);if(!modal)next()}
+function next(){const f=q.shift();if(!f){ov.hidden=true;modal=false;checkDone();return}modal=true;ov.hidden=false;f();box.scrollTop=0;const b=box.querySelector('input,.opt,.btn');b&&b.focus()}
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function quiz(where,qText,ans,onRight){let tries=0;const o=shuf(ans.map((t,k)=>({t,k})));
+  where.innerHTML=`<p class="qq">${qText}</p><div class="opts">${o.map(x=>`<button class="opt" type="button" data-k="${x.k}">${x.t}</button>`).join('')}</div><p class="fb" aria-live="polite"></p>`;
+  where.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.dataset.k==='0'){b.classList.add('yes');where.querySelectorAll('.opt').forEach(z=>z.disabled=true);sfx.good();onRight(tries===0)}else{tries++;b.classList.add('no');b.disabled=true;sfx.bad();where.querySelector('.fb').textContent='Not quite. Reread the clue and try again.'}})}
+function showMarker(m){push(()=>{sfx.open();box.innerHTML=`<div class="tag">${CAT[m.cat]}</div><h2>${m.n}</h2><p>${m.info}</p><div id="qz"></div><div class="row" id="rw"><button class="ghost" type="button" data-x>Walk on, answer later</button></div>`;
+  box.querySelector('[data-x]').onclick=next;
+  quiz($('#qz'),'Field check: '+m.q,m.a,first=>{st.col[m.id]=1;st.first[m.id]=first?1:0;save();ui();
+    $('#rw').innerHTML=`<span class="bigstamp">Logged in journal</span><button class="btn go" type="button">Continue</button>`;$('#rw .btn').onclick=next;$('#rw .btn').focus()})})}
+function showCountry(k){const c=CN[k];push(()=>{sfx.stamp();box.innerHTML=`<div class="tag">Passport stamp</div><h2>Welcome to ${c.n}!</h2><span class="bigstamp">${c.n} ✓</span><p><b>Capital:</b> ${c.cap}</p><p>${c.f}</p><div class="row"><button class="btn go" type="button">Explore</button></div>`;box.querySelector('.btn').onclick=next})}
+function intro(){push(()=>{const back=!!st.name;
+  box.innerHTML=back?`<div class="tag">Expedition log</div><h2>Welcome back, ${esc(st.name)}!</h2><p>You have logged ${nCol()} of 30 landmarks and ${nVis()} of 8 countries. Your explorer is right where you left off.</p><div class="row"><button class="btn go" type="button">Continue</button></div>`
+  :`<div class="tag">A new expedition</div><h2>Map South Asia!</h2><p>You are a mapmaker hired to chart the Indian subcontinent. Start in Kabul, cross the Khyber Pass, follow the great rivers, climb toward Everest and sail to the islands of the south.</p><p>Visit all 8 countries and investigate 30 landmarks. Every clue you solve goes into your field journal, which matches your worksheet.</p><label for="nm">Explorer name (for your certificate)</label><input class="inp" id="nm" maxlength="40" autocomplete="off"><div class="row"><button class="btn go" type="button">Start expedition</button></div>`;
+  const go=()=>{if(!back){st.name=($('#nm').value.trim()||'Explorer');save()}next();arrive(true)};
+  box.querySelector('.btn').onclick=go;const n=$('#nm');if(n)n.onkeydown=e=>{if(e.key==='Enter')go()}})}
+const nCol=()=>M.filter(m=>st.col[m.id]).length,nVis=()=>CORD.filter(k=>st.vis[k]).length;
+function checkDone(){if(nCol()===30&&nVis()===8){$('#final').hidden=false;if(!st.fin&&!st.prompted){st.prompted=1;save();finalQuiz()}}}
+function finalQuiz(){let i=0,score=0;push(()=>{const step=()=>{const f=FINAL[i];box.innerHTML=`<div class="tag">Final review · ${i+1} of ${FINAL.length}</div><h2>Expedition debrief</h2><div id="qz"></div><div class="row" id="rw"></div>`;
+  quiz($('#qz'),f.q,f.a,first=>{if(first)score++;$('#rw').innerHTML=`<button class="btn go" type="button">${i<FINAL.length-1?'Next question':'See my certificate'}</button>`;const b=$('#rw .btn');b.focus();b.onclick=()=>{i++;if(i<FINAL.length)step();else{st.fin={score,date:new Date().toLocaleDateString()};save();cert()}}})};step()})}
+function cert(){const ft=M.filter(m=>st.first[m.id]).length;box.innerHTML=`<div class="cert"><div class="tag">Certificate of exploration</div><h2>South Asia Expedition complete</h2><p>This certifies that</p><div class="who">${esc(st.name)}</div><p>mapped all 8 countries and 30 landmarks of South Asia.</p><p>Field checks right on the first try: <b>${ft} / 30</b><br>Final review right on the first try: <b>${st.fin.score} / ${FINAL.length}</b><br>${esc(st.fin.date)}</p><p style="color:var(--dim)">Take a screenshot to turn in.</p></div><div class="row"><button class="btn go" type="button">Back to the map</button></div>`;box.querySelector('.btn').onclick=next;sfx.good()}
+$('#final').onclick=()=>{if(st.fin)push(cert);else finalQuiz()};
+
+/* ---------- movement ---------- */
+const banner=$('#banner');let bT=0,lastReg='',lastBlock=0,warnedMtn=false;
+function say(t,ms){banner.textContent=t;banner.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>banner.classList.remove('on'),ms||2400)}
+function neighbor(c,r){const x=lonOf(c),y=latOf(r);if(x<62.6)return'Iran';if(y>36&&x<75)return'Central Asia';if(x>92&&y<28)return'Myanmar';return'China'}
+const SPEED={mtn:240,hk:240,ghat:170,vind:170,desert:150,river:140,sea:125,atoll:125};
+function step(dc,dr,now){const c=pl.c+dc,r=pl.r+dr;if(dc)pl.face=dc;if(c<0||r<0||c>=COLS||r>=ROWS){sfx.bump();return}
+  const i=r*COLS+c;if(terr[i]==='foreign'){if(now-lastBlock>1500){say('Border! That way is '+neighbor(c,r)+', outside South Asia.');sfx.bump()}lastBlock=now;return}
+  pl.fx=pl.c;pl.fy=pl.r;pl.c=c;pl.r=r;pl.t0=now;pl.dur=SPEED[terr[i]]||110;pl.mv=true}
+function reveal(){for(let dr=-5;dr<=5;dr++)for(let dc=-5;dc<=5;dc++){if(dc*dc+dr*dr>27)continue;const c=pl.c+dc,r=pl.r+dr;if(c>=0&&r>=0&&c<COLS&&r<ROWS)exp[r*COLS+c]=1}paintMini()}
+function arrive(initial){const i=pl.r*COLS+pl.c;st.c=pl.c;st.r=pl.r;reveal();
+  const k=cty[i];if(k&&k!=='X'&&!st.vis[k]){st.vis[k]=1;showCountry(k);ui()}
+  const reg=regionOf(i,pl.c,pl.r);if(reg!==lastReg){lastReg=reg;if(!initial)say('Now crossing: '+reg)}
+  if(!warnedMtn&&(terr[i]==='mtn'||terr[i]==='hk')){warnedMtn=true;setTimeout(()=>say('Steep climb! Mountains slow travelers down.'),2500)}
+  const m=markerAt[i];if(m&&!st.col[m.id])showMarker(m);
+  hud(i);const n=performance.now();if(n-saveT>1000){saveT=n;save()}}
+function hud(i){const k=cty[i],y=latOf(pl.r),x=lonOf(pl.c);
+  $('#hud').innerHTML=`<span>Country: <b>${k&&k!=='X'?CN[k].n:'At sea'}</b></span><span>Region: <b>${regionOf(i,pl.c,pl.r)}</b></span><span><b>${Math.abs(y).toFixed(1)}°${y>=0?'N':'S'} ${x.toFixed(1)}°E</b></span>`}
+const held=[];const DIRS={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+addEventListener('keydown',e=>{if(modal){if(e.key==='Escape'){const x=box.querySelector('[data-x]');x&&x.click()}return}if(e.target.tagName==='INPUT')return;const dv=DIRS[e.key];if(dv){e.preventDefault();const s=dv.join();if(!held.includes(s))held.push(s)}});
+addEventListener('keyup',e=>{const dv=DIRS[e.key];if(dv){const s=dv.join();for(let j=held.length-1;j>=0;j--)if(held[j]===s)held.splice(j,1)}});
+addEventListener('blur',()=>held.length=0);
+document.querySelectorAll('.pad button').forEach(b=>{const s=b.dataset.d;const on=e=>{e.preventDefault();if(!held.includes(s))held.push(s)},off=()=>{const j=held.indexOf(s);if(j>=0)held.splice(j,1)};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off))});
+
+/* ---------- drawing ---------- */
+const cv=$('#game'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const mini=$('#mini'),mx=mini.getContext('2d'),mbase=document.createElement('canvas');mbase.width=COLS*2;mbase.height=ROWS*2;const mb=mbase.getContext('2d');
+function paintMini(){const img=mb.createImageData(COLS*2,ROWS*2),D=img.data;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c,h=exp[i]?BASE[terr[i]]:terr[i]==='sea'?'#161a3c':terr[i]==='foreign'?'#0e0d16':'#2a2848';const R=parseInt(h.slice(1,3),16),G=parseInt(h.slice(3,5),16),B=parseInt(h.slice(5,7),16);for(let a=0;a<2;a++)for(let b=0;b<2;b++){const p=((r*2+a)*COLS*2+c*2+b)*4;D[p]=R;D[p+1]=G;D[p+2]=B;D[p+3]=255}}mb.putImageData(img,0,0)}
+const LBL=[['AF',66.2,33.6],['PK',67.6,28.6],['IN',78.6,21.6],['NP',83.4,28.3],['BT',90.3,27.4],['BD',90.1,24.2],['LK',80.7,7.8],['MV',75.6,5.3]];
+const SEAL=[['arabian','ARABIAN SEA',65.5,16.8],['bengal','BAY OF BENGAL',88.5,15.3],['ocean','INDIAN OCEAN',80.5,1.3]];
+const NB=[['CHINA',85,33.5],['IRAN',61.1,28.0],['MYANMAR',95.5,21.5],['CENTRAL ASIA',66,38.6]];
+function txt(s,x,y,col){ctx.font="8px 'Press Start 2P'";ctx.textAlign='center';ctx.fillStyle='#000';for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])ctx.fillText(s,x+a,y+b);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function frame(now){
+  if(pl.mv){const k=(now-pl.t0)/pl.dur;if(k>=1){pl.mv=false;pl.x=pl.c;pl.y=pl.r;arrive()}else{pl.x=pl.fx+(pl.c-pl.fx)*k;pl.y=pl.fy+(pl.r-pl.fy)*k}}
+  if(!pl.mv&&!modal&&held.length){const[dx,dy]=held[held.length-1].split(',').map(Number);step(dx,dy,now)}
+  const W=VW*T,H=VH*T;let cx=Math.round(pl.x*T+T/2-W/2),cy=Math.round(pl.y*T+T/2-H/2);cx=Math.max(0,Math.min(COLS*T-W,cx));cy=Math.max(0,Math.min(ROWS*T-H,cy));
+  ctx.drawImage(world,cx,cy,W,H,0,0,W,H);
+  const P=(lon,lat)=>[(lon-LON0)/S*T-cx,(LAT1-lat)/S*T-cy];
+  for(const[k,lo,la]of LBL){const[x,y]=P(lo,la);if(x>-80&&x<W+80&&y>-10&&y<H+10)txt(st.vis[k]?CN[k].n.replace('The ','').toUpperCase():'???',x,y,st.vis[k]?'#fff':'#bdb8dc')}
+  for(const[id,s,lo,la]of SEAL){const[x,y]=P(lo,la);if(x>-80&&x<W+80&&y>-10&&y<H+10)txt(st.col[id]?s:'???',x,y,'#cfe2ff')}
+  for(const[s,lo,la]of NB){const[x,y]=P(lo,la);if(x>-60&&x<W+60&&y>-10&&y<H+10)txt(s,x,y,'#8d88a8')}
+  const bob=Math.floor(now/350)%2;
+  for(const m of M){const x=m.c*T-cx,y=m.r*T-cy;if(x<-T||y<-T||x>W||y>H)continue;if(st.col[m.id])spr(ctx,SP.flag,x,y);else spr(ctx,m.ic==='c'?SP.star:SP.scroll,x,y-bob)}
+  const px=Math.round(pl.x*T-cx),py=Math.round(pl.y*T-cy),onSea=water(pl.r*COLS+pl.c);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(px+4,py+14,8,2);
+  spr(ctx,onSea?SP.boat:(pl.mv&&Math.floor(now/120)%2?SP.p2:SP.p1),px,py-(onSea?bob:0),pl.face<0);
+  // guide arrow to nearest unsolved clue
+  let best=null,bd=1e9;for(const m of M){if(st.col[m.id])continue;const dd=(m.c-pl.x)**2+(m.r-pl.y)**2;if(dd<bd){bd=dd;best=m}}
+  if(best){const tx=best.c*T-cx+8,ty=best.r*T-cy+8;if(tx<0||ty<0||tx>W||ty>H){const ox=px+8,oy=py+8,an=Math.atan2(ty-oy,tx-ox);
+    const s=Math.min(Math.abs((W/2-14)/Math.cos(an)),Math.abs((H/2-14)/Math.sin(an)));const ax=W/2+Math.cos(an)*s,ay=H/2+Math.sin(an)*s;
+    ctx.save();ctx.translate(Math.round(ax),Math.round(ay));ctx.rotate(an);ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-7,-8);ctx.lineTo(-7,8);ctx.fill();ctx.fillStyle=bob?'#ffd23f':'#ffe98a';ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.fill();ctx.restore()}}
+  // minimap
+  mx.drawImage(mbase,0,0);for(const m of M){const i=m.r*COLS+m.c;if(st.col[m.id]){mx.fillStyle='#ffd23f';mx.fillRect(m.c*2-1,m.r*2-1,4,4)}else if(exp[i]){mx.fillStyle=bob?'#fff':'#9a96c0';mx.fillRect(m.c*2-1,m.r*2-1,4,4)}}
+  mx.strokeStyle='rgba(255,255,255,.6)';mx.strokeRect(cx/T*2+.5,cy/T*2+.5,VW*2,VH*2);mx.fillStyle='#ff3b3b';mx.fillRect(Math.round(pl.x*2)-1,Math.round(pl.y*2)-1,4,4);
+  requestAnimationFrame(frame)}
+
+/* ---------- side panel ---------- */
+function ui(){const a=nVis(),b=nCol();$('#nc').textContent=a+'/8';$('#nl').textContent=b+'/30';$('#bc').style.width=a/8*100+'%';$('#bl').style.width=b/30*100+'%';
+  $('#tb-pass').innerHTML='<div class="stamps">'+CORD.map(k=>st.vis[k]?`<div class="stamp got"><b>${CN[k].n}</b>Capital: ${CN[k].cap}<br>${CN[k].f}</div>`:`<div class="stamp"><b>???</b>Not yet visited</div>`).join('')+'</div>';
+  $('#tb-jour').innerHTML=Object.keys(CAT).map(ct=>`<div class="jcat">${CAT[ct]}</div>`+M.filter(m=>m.cat===ct).map(m=>st.col[m.id]?`<div class="jrow got"><span class="ck"></span><span><b>${m.n}</b>: ${m.note}</span></div>`:`<div class="jrow"><span class="ck"></span><span>??? Not yet discovered</span></div>`).join('')).join('');
+  if(a===8&&b===30)$('#final').hidden=false}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(z=>z.setAttribute('aria-selected',z===b));['pass','jour','help'].forEach(t=>$('#tb-'+t).hidden=t!==b.dataset.t)});
+let armed=false;$('#reset').onclick=()=>{if(!armed){armed=true;$('#reset').textContent='Tap again to erase all progress';setTimeout(()=>{armed=false;$('#reset').textContent='Start over'},4000);return}try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+
+ui();paintMini();hud(pl.r*COLS+pl.c);intro();requestAnimationFrame(frame);
+}
+</script>
+</body></html>
